@@ -1,6 +1,7 @@
 import type { Map as MLMap, StyleSpecification, ExpressionSpecification } from 'maplibre-gl';
 import { REGION_COLORS } from '../data';
 import type { LayerKey, Theme } from '../state';
+import { addGameMapLayers, GAME_FILL_IDS, GAME_LAYER_IDS, GAME_MAP, GAME_ROAD_IDS, setGameMapOpacity } from './gameStyle';
 
 export const GLYPHS = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
 export const FONT = ['Noto Sans Bold'];
@@ -23,7 +24,7 @@ export function blankStyle(theme: Theme): StyleSpecification {
     version: 8,
     glyphs: GLYPHS,
     sources: {},
-    layers: [{ id: 'background', type: 'background', paint: { 'background-color': PALETTE[theme].sea } }],
+    layers: [{ id: 'background', type: 'background', paint: { 'background-color': GAME_MAP[theme].sea } }],
   };
 }
 
@@ -36,14 +37,16 @@ const regionColor: ExpressionSpecification = [
 
 /** Which of our layer ids each toggle controls. */
 export const LAYER_GROUPS: Record<Exclude<LayerKey, 'base'>, string[]> = {
-  leonida: ['x-land', 'x-water', 'x-coast'],
+  leonida: ['x-land', 'x-coast', ...GAME_FILL_IDS],
   regions: ['x-regions', 'x-regions-line'],
-  roads: ['x-roads', 'x-roads-glow'],
+  roads: GAME_ROAD_IDS,
   labels: ['x-region-labels', 'x-game-pin-labels', 'x-real-pin-labels'],
   gamePins: ['x-game-pins', 'x-game-pins-halo', 'x-game-pin-labels'],
   realPins: ['x-real-pins', 'x-real-pins-halo', 'x-real-pin-labels'],
   lines: ['x-lines', 'x-lines-glow'],
 };
+
+const LEONIDA_IDS = ['x-land', ...GAME_LAYER_IDS, 'x-regions', 'x-regions-line', 'x-coast', 'x-region-labels'];
 
 const empty: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 
@@ -56,66 +59,92 @@ export function setData(map: MLMap, id: string, data: GeoJSON.FeatureCollection)
   src?.setData(data);
 }
 
-/** Adds the Leonida drawing (land, regions, water, coast, roads, labels). */
-export function addLeonidaLayers(map: MLMap, theme: Theme) {
+/** Removes the Leonida layers (to switch between tile and detail sources). */
+export function removeLeonidaLayers(map: MLMap) {
+  for (const id of LEONIDA_IDS) if (map.getLayer(id)) map.removeLayer(id);
+}
+
+/**
+ * Adds Leonida: land, the detailed game-map layers, region tints, coast and
+ * region labels. `from` picks live vector tiles (geometry that matches real
+ * life) or the pre-projected detail GeoJSON (the game's own layout).
+ */
+export function addLeonidaLayers(map: MLMap, theme: Theme, from: 'tiles' | 'detail', beforeId?: string) {
   const c = PALETTE[theme];
+  const g = GAME_MAP[theme];
   ensureSource(map, 'leonida');
   ensureSource(map, 'region-labels');
-  const isLand: ExpressionSpecification = ['==', ['get', 'kind'], 'land'];
-  map.addLayer({ id: 'x-land', type: 'fill', source: 'leonida', filter: isLand, paint: { 'fill-color': c.land, 'fill-opacity': 1 } });
-  map.addLayer({
-    id: 'x-regions',
-    type: 'fill',
-    source: 'leonida',
-    filter: ['==', ['get', 'kind'], 'region'],
-    paint: { 'fill-color': regionColor, 'fill-opacity': theme === 'dark' ? 0.28 : 0.32 },
-  });
-  map.addLayer({
-    id: 'x-regions-line',
-    type: 'line',
-    source: 'leonida',
-    filter: ['==', ['get', 'kind'], 'region'],
-    paint: { 'line-color': regionColor, 'line-width': 1, 'line-dasharray': [2, 2], 'line-opacity': 0.8 },
-  });
-  map.addLayer({ id: 'x-water', type: 'fill', source: 'leonida', filter: ['==', ['get', 'kind'], 'water'], paint: { 'fill-color': c.water } });
-  map.addLayer({
-    id: 'x-coast',
-    type: 'line',
-    source: 'leonida',
-    filter: ['in', ['get', 'kind'], ['literal', ['land', 'water']]],
-    paint: { 'line-color': c.coast, 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 1.2, 12, 2.5], 'line-blur': 0.3 },
-  });
-  map.addLayer({
-    id: 'x-roads-glow',
-    type: 'line',
-    source: 'leonida',
-    filter: ['==', ['get', 'kind'], 'road'],
-    layout: { 'line-cap': 'round', 'line-join': 'round' },
-    paint: { 'line-color': c.road, 'line-width': 6, 'line-opacity': 0.18, 'line-blur': 3 },
-  });
-  map.addLayer({
-    id: 'x-roads',
-    type: 'line',
-    source: 'leonida',
-    filter: ['==', ['get', 'kind'], 'road'],
-    layout: { 'line-cap': 'round', 'line-join': 'round' },
-    paint: { 'line-color': c.road, 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 1, 12, 3] },
-  });
-  map.addLayer({
-    id: 'x-region-labels',
-    type: 'symbol',
-    source: 'region-labels',
-    layout: {
-      'text-field': ['get', 'name'],
-      'text-font': FONT,
-      'text-size': ['interpolate', ['linear'], ['zoom'], 4, 11, 9, 16],
-      'text-letter-spacing': 0.2,
-      'text-allow-overlap': false,
-      'text-offset': [0, -1.6],
-      'text-anchor': 'bottom',
+  const before = beforeId && map.getLayer(beforeId) ? beforeId : undefined;
+  map.addLayer(
+    {
+      id: 'x-land',
+      type: 'fill',
+      source: 'leonida',
+      filter: ['==', ['get', 'kind'], from === 'tiles' ? 'world' : 'land'],
+      paint: { 'fill-color': g.land },
     },
-    paint: { 'text-color': regionColor, 'text-halo-color': c.halo, 'text-halo-width': 2 },
-  });
+    before,
+  );
+  addGameMapLayers(map, theme, from, before);
+  map.addLayer(
+    {
+      id: 'x-regions',
+      type: 'fill',
+      source: 'leonida',
+      filter: ['==', ['get', 'kind'], 'region'],
+      paint: { 'fill-color': regionColor, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 6, 0.22, 10, 0.1, 13, 0] },
+    },
+    before,
+  );
+  map.addLayer(
+    {
+      id: 'x-regions-line',
+      type: 'line',
+      source: 'leonida',
+      filter: ['==', ['get', 'kind'], 'region'],
+      paint: {
+        'line-color': regionColor,
+        'line-width': 1.2,
+        'line-dasharray': [2, 2],
+        'line-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0.9, 12, 0],
+      },
+    },
+    before,
+  );
+  map.addLayer(
+    {
+      id: 'x-coast',
+      type: 'line',
+      source: 'leonida',
+      filter: ['==', ['get', 'kind'], 'land'],
+      paint: {
+        'line-color': c.coast,
+        'line-width': 1.6,
+        'line-blur': 0.4,
+        'line-opacity': ['interpolate', ['linear'], ['zoom'], 7, 0.9, 9, 0],
+      },
+    },
+    before,
+  );
+  map.addLayer(
+    {
+      id: 'x-region-labels',
+      type: 'symbol',
+      source: 'region-labels',
+      maxzoom: 12,
+      layout: {
+        'text-field': ['get', 'name'],
+        'text-font': FONT,
+        'text-size': ['interpolate', ['linear'], ['zoom'], 4, 11, 9, 16],
+        'text-letter-spacing': 0.2,
+        'text-allow-overlap': false,
+        'text-offset': [0, -1.6],
+        'text-anchor': 'bottom',
+      },
+      paint: { 'text-color': regionColor, 'text-halo-color': c.halo, 'text-halo-width': 2 },
+    },
+    before,
+  );
 }
 
 /** Pins for one side ('game' or 'real'), plus their labels. */
@@ -217,15 +246,8 @@ export function setGroupVisible(map: MLMap, ids: string[], visible: boolean) {
   for (const id of ids) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
 }
 
-export function setLeonidaOpacity(map: MLMap, opacity: number, fade = true) {
-  // Fills fade out at street level so the real map stays readable underneath.
-  const byZoom = (o: number) => (!fade ? o : ['interpolate', ['linear'], ['zoom'], 8, o, 12, o * 0.3, 15, o * 0.15]);
+export function setLeonidaOpacity(map: MLMap, opacity: number) {
   const set = (id: string, prop: string, v: unknown) => map.getLayer(id) && map.setPaintProperty(id, prop as never, v as never);
-  set('x-land', 'fill-opacity', byZoom(opacity * 0.75));
-  set('x-water', 'fill-opacity', byZoom(opacity));
-  set('x-regions', 'fill-opacity', byZoom(opacity * 0.35));
-  set('x-regions-line', 'line-opacity', opacity);
-  set('x-coast', 'line-opacity', Math.min(1, opacity * 1.2));
-  set('x-roads', 'line-opacity', opacity);
-  set('x-roads-glow', 'line-opacity', opacity * 0.2);
+  set('x-land', 'fill-opacity', opacity);
+  setGameMapOpacity(map, opacity);
 }

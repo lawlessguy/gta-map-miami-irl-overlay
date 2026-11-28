@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "geo": "node --experimental-strip-types scripts/build-geo.ts",
+    "detail": "node --experimental-strip-types scripts/build-detail.ts",
     "e2e": "node scripts/e2e.cjs"
   },
   "dependencies": {
@@ -20,12 +21,14 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@mapbox/vector-tile": "^2.0.5",
     "@turf/turf": "^7.4.0",
     "@types/delaunator": "^5.0.3",
     "@types/geojson": "^7946.0.16",
     "@types/react": "^18.3.32",
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^4.7.0",
+    "pbf": "^4.0.2",
     "topojson-client": "^3.1.0",
     "typescript": "5.7",
     "vite": "^6.4.6",

@@ -102,7 +102,10 @@ const check = (ok, msg) => {
   // Deep link restores state.
   const deep = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   deep.on('pageerror', (e) => errors.push(e.message));
+  const detailResp = deep.waitForResponse((r) => r.url().includes('leonida-detail.json'), { timeout: 30000 }).catch(() => null);
   await deep.goto(BASE + '#mode=split&pair=fleeca-field', { waitUntil: 'networkidle' });
+  const dr = await detailResp;
+  check(dr && dr.ok(), 'split view loads the detailed Leonida map');
   await deep.waitForSelector('.card');
   check((await deep.locator('.card h3.real').innerText()) === 'loanDepot park', 'deep link opens the right pair in split view');
   check((await deep.locator('.maplibregl-canvas').count()) === 2, 'deep link restores split view');

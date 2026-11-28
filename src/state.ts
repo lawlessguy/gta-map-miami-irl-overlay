@@ -8,9 +8,9 @@ export type LayerKey = 'base' | 'leonida' | 'regions' | 'roads' | 'gamePins' | '
 
 export const LAYER_LABELS: Record<LayerKey, string> = {
   base: 'Real-world base map',
-  leonida: 'Leonida outline',
+  leonida: 'Leonida map (land, water, parks)',
   regions: 'Leonida regions',
-  roads: 'Leonida highways',
+  roads: 'Leonida streets',
   gamePins: 'In-game spots',
   realPins: 'Real-world spots',
   lines: 'Connection lines',

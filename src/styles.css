@@ -55,7 +55,7 @@ a { color: var(--cyan); }
 .map-canvas { position: absolute; inset: 0; }
 .swipe-top { pointer-events: none; }
 .stage.split { display: grid; grid-template-columns: 1fr 1fr; }
-.app:not(.panel-none) .stage.split { left: 384px; }
+@media (min-width: 761px) { .app:not(.panel-none) .stage.split { left: 384px; } }
 .stage.split .map-pane { position: relative; height: 100%; }
 .stage.split .map-pane + .map-pane { border-left: 2px solid var(--pink); }
 .stage.split .map-pane:first-child .pane-label { left: auto; right: 16px; transform: none; color: var(--pink); }
@@ -75,6 +75,7 @@ a { color: var(--cyan); }
 .swipe-tag {
   position: absolute; top: 76px; z-index: 2; font-family: Monoton, Inter, sans-serif; font-size: 18px;
   letter-spacing: 0.08em; pointer-events: none; text-shadow: 0 0 10px currentColor;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 4px 10px;
 }
 .swipe-tag.left { left: calc(380px + 12px); color: var(--pink); }
 .swipe-tag.right { right: 16px; color: var(--cyan); }

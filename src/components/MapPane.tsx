@@ -7,6 +7,7 @@ import {
   gamePinsInGameSpace,
   gamePinsOnReal,
   leonidaInGameSpace,
+  leonidaDetail,
   leonidaOnReal,
   realPins,
   regionLabels,
@@ -18,6 +19,7 @@ import {
   blankStyle,
   LAYER_GROUPS,
   realStyle,
+  removeLeonidaLayers,
   setBaseVisible,
   setData,
   setGroupVisible,
@@ -42,6 +44,7 @@ export function MapPane({ role, className, style, interactive = true, label }: P
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MLMap | null>(null);
   const readyRef = useRef(false);
+  const fromRef = useRef<'tiles' | 'detail'>('tiles');
   const theme = useStore((s) => s.theme);
 
   // Create the map once per role.
@@ -69,12 +72,15 @@ export function MapPane({ role, className, style, interactive = true, label }: P
 
     const onStyle = () => {
       const t = useStore.getState().theme;
-      if (hasLeonida(role)) addLeonidaLayers(map, t);
+      if (hasLeonida(role)) {
+        fromRef.current = leonidaSource(role);
+        addLeonidaLayers(map, t, fromRef.current);
+      }
       if (role === 'real-overlay') addLineLayers(map);
       if (role !== 'real-plain') addPinLayers(map, 'game', t);
       if (hasReal(role)) addPinLayers(map, 'real', t);
       readyRef.current = true;
-      sync(map, role, true);
+      sync(map, role, true, fromRef);
     };
     map.on('style.load', onStyle);
 
@@ -140,7 +146,7 @@ export function MapPane({ role, className, style, interactive = true, label }: P
       }
       const dataChanged =
         s.categories !== prev.categories || s.confidence !== prev.confidence || s.regions !== prev.regions || s.fit !== prev.fit;
-      if (dataChanged || s.layers !== prev.layers || s.opacity !== prev.opacity) sync(map, role, dataChanged);
+      if (dataChanged || s.layers !== prev.layers || s.opacity !== prev.opacity) sync(map, role, dataChanged, fromRef);
       if (s.selectedId !== prev.selectedId) highlight(map, prev.selectedId, s.selectedId, 'selected');
       if (s.hoverId !== prev.hoverId) highlight(map, prev.hoverId, s.hoverId, 'hover');
       prev = s;
@@ -156,9 +162,25 @@ export function MapPane({ role, className, style, interactive = true, label }: P
   );
 }
 
-function sync(map: MLMap, role: PaneRole, data: boolean) {
+/** Where a pane's Leonida comes from: live tiles when it lines up with real life. */
+function leonidaSource(role: PaneRole): 'tiles' | 'detail' {
+  if (role === 'game-space') return 'detail';
+  return useStore.getState().fit === 'matched' ? 'tiles' : 'detail';
+}
+
+function sync(map: MLMap, role: PaneRole, data: boolean, fromRef: { current: 'tiles' | 'detail' }) {
   const s = useStore.getState();
   const pairs = filterPairs(s);
+  if (hasLeonida(role)) {
+    const from = leonidaSource(role);
+    if (from !== fromRef.current) {
+      removeLeonidaLayers(map);
+      const before = ['x-lines-glow', 'x-game-pins-halo'].find((id) => map.getLayer(id));
+      addLeonidaLayers(map, s.theme, from, before);
+      fromRef.current = from;
+      data = true;
+    }
+  }
   if (data) {
     if (role === 'game-space') {
       setData(map, 'leonida', leonidaInGameSpace());
@@ -169,10 +191,20 @@ function sync(map: MLMap, role: PaneRole, data: boolean) {
       setData(map, 'region-labels', regionLabels(s.fit));
       setData(map, 'game-pins', gamePinsOnReal(pairs, s.fit));
     }
+    if (hasLeonida(role) && fromRef.current === 'detail') {
+      const space = role === 'game-space' ? 'game' : s.fit;
+      leonidaDetail(space)
+        .then((fc) => {
+          if (map.getSource('leonida-detail')) setData(map, 'leonida-detail', fc);
+        })
+        .catch(() => {
+          /* the simple outline still shows */
+        });
+    }
     if (hasReal(role)) setData(map, 'real-pins', realPins(pairs));
     if (role === 'real-overlay') {
       // Matched alignment puts pins on top of each other, so only off-map
-      // places (and the rough fit) get connection lines.
+      // places (and the true-scale fit) get connection lines.
       const lined = s.fit === 'rough' ? pairs : pairs.filter((p) => p.offMap);
       setData(map, 'lines', connections(lined, s.fit));
     }
@@ -185,8 +217,7 @@ function sync(map: MLMap, role: PaneRole, data: boolean) {
   setGroupVisible(map, ['x-game-pin-labels'], s.layers.labels && s.layers.gamePins);
   setGroupVisible(map, ['x-real-pin-labels'], s.layers.labels && s.layers.realPins);
   setGroupVisible(map, ['x-region-labels'], s.layers.labels && s.layers.regions);
-  if (role === 'real-overlay') setLeonidaOpacity(map, s.opacity, s.layers.base);
-  else setLeonidaOpacity(map, 1, false);
+  setLeonidaOpacity(map, role === 'real-overlay' ? s.opacity : 1);
   if (data) {
     highlight(map, null, s.selectedId, 'selected');
     highlight(map, null, s.hoverId, 'hover');

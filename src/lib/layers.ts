@@ -1,4 +1,5 @@
 import { CONTROL_POINTS, LEONIDA, PAIRS, type Pair } from '../data';
+import { loadDetail } from './gameStyle';
 import {
   buildWarp,
   fitSimilarity,
@@ -32,7 +33,16 @@ function memo(key: string, make: () => GeoJSON.FeatureCollection) {
 
 /** The Leonida drawing placed on the real map. */
 export function leonidaOnReal(fit: Fit) {
-  return memo('leonida-' + fit, () => transformCollection(LEONIDA, (p) => TRANSFORMS[fit](p as XY)));
+  return memo('leonida-' + fit, () => {
+    const fc = transformCollection(LEONIDA, (p) => TRANSFORMS[fit](p as XY));
+    // Land for the tile-drawn game map: the game style covers the whole view.
+    fc.features.push({
+      type: 'Feature',
+      properties: { kind: 'world' },
+      geometry: { type: 'Polygon', coordinates: [[[-179, -85], [179, -85], [179, 85], [-179, 85], [-179, -85]]] },
+    });
+    return fc;
+  });
 }
 
 /** The Leonida drawing in its own (game) space. */
@@ -117,3 +127,18 @@ export function regionLabels(space: 'game' | Fit): GeoJSON.FeatureCollection {
     })),
   };
 }
+
+/** The detailed Leonida layer in game space, or fitted onto the real map. */
+const detailCache = new Map<string, Promise<GeoJSON.FeatureCollection>>();
+export function leonidaDetail(space: 'game' | Fit): Promise<GeoJSON.FeatureCollection> {
+  let p = detailCache.get(space);
+  if (!p) {
+    p = loadDetail().then((fc) =>
+      transformCollection(fc, (pt) => (space === 'game' ? gameToPseudo(pt as XY) : TRANSFORMS[space](pt as XY))),
+    );
+    p.catch(() => detailCache.delete(space));
+    detailCache.set(space, p);
+  }
+  return p;
+}
+

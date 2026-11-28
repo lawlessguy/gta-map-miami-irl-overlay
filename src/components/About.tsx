@@ -56,11 +56,17 @@ export function About() {
         A few community matches are left out until their real addresses can be confirmed: Lou's (Palace Cafe &amp; Dairy),
         Simon's Tires (George's Tires and Repair) and Vice City Pawn (Americash Pawn).
       </p>
-      <h3>About the Leonida drawing</h3>
+      <h3>About the Leonida map</h3>
       <p>
-        The Leonida layer is an original, simplified drawing made for this project. It is not Rockstar's map art, a
-        screenshot, or a copy of any fan-made map. It takes real Florida geography and condenses it around Vice City,
-        the way open-world maps do. Positions on the game side are approximate.
+        The Leonida layer is an original map made for this project. It is drawn in a game-map style: flat colours, bold
+        highways, parks, beaches, airports and building blocks, with no real street names. It is not Rockstar's map art,
+        a screenshot or a copy of any fan-made map. Its streets, water, parks and buildings come from OpenStreetMap.
+      </p>
+      <p>
+        In <b>Matched</b> alignment and in <b>Swipe</b>, Leonida follows real geography, so the detail holds at every
+        zoom. In <b>True scale</b> and <b>Split</b>, the same detail is redrawn in the game's own layout. That layout
+        condenses Florida around Vice City and enlarges the city, the way open-world maps do. Positions on the game side
+        are approximate.
       </p>
       <h3>Credits</h3>
       <ul className="credits">
@@ -69,8 +75,9 @@ export function About() {
           <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>.
         </li>
         <li>
-          Florida outline: <a href="https://github.com/topojson/us-atlas" target="_blank" rel="noreferrer">us-atlas</a>{' '}
-          (US Census Bureau, public domain).
+          Leonida streets, water, parks and buildings: OpenStreetMap contributors (ODbL), via OpenFreeMap. Florida outline:{' '}
+          <a href="https://github.com/topojson/us-atlas" target="_blank" rel="noreferrer">us-atlas</a> (US Census Bureau,
+          public domain).
         </li>
         <li>Real-world photos: Wikipedia and Wikimedia Commons, under each image's own license.</li>
         <li>

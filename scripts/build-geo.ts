@@ -40,10 +40,6 @@ const densifyGeom = (g: GeoJSON.Polygon | GeoJSON.MultiPolygon): GeoJSON.Polygon
 const ring = (pts: LngLat[]): LngLat[] => [...pts, pts[0]];
 
 // --- Hand-drawn real-world features (approximate) ---------------------------
-const lakeO = turf.polygon([ring([[-80.95, 27.2], [-80.77, 27.15], [-80.65, 26.98], [-80.62, 26.82], [-80.72, 26.7], [-80.9, 26.68], [-81.05, 26.75], [-81.12, 26.9], [-81.05, 27.1]])]);
-const bay = turf.polygon([ring([[-80.195, 25.86], [-80.185, 25.8], [-80.19, 25.77], [-80.205, 25.745], [-80.23, 25.72], [-80.26, 25.68], [-80.3, 25.6], [-80.33, 25.53], [-80.34, 25.45], [-80.3, 25.4], [-80.22, 25.45], [-80.17, 25.55], [-80.155, 25.65], [-80.16, 25.72], [-80.15, 25.765], [-80.14, 25.8], [-80.135, 25.86]])]);
-const viceBeach = turf.polygon([ring([[-80.142, 25.763], [-80.128, 25.766], [-80.121, 25.79], [-80.118, 25.83], [-80.119, 25.87], [-80.127, 25.87], [-80.135, 25.83], [-80.142, 25.8], [-80.146, 25.775]])]);
-const keyIsland = turf.polygon([ring([[-80.165, 25.73], [-80.15, 25.72], [-80.155, 25.67], [-80.17, 25.665], [-80.175, 25.7]])]);
 
 const poly = (pts: LngLat[]) => turf.polygon([ring(pts)]);
 const regions: Record<string, GeoJSON.Feature<GeoJSON.Polygon>> = {
@@ -55,13 +51,6 @@ const regions: Record<string, GeoJSON.Feature<GeoJSON.Polygon>> = {
   'Mount Kalaga': poly([[-84.2, 30.62], [-83.4, 30.66], [-82.95, 30.45], [-83.1, 30.15], [-83.6, 30.05], [-84.1, 30.2]]),
 };
 
-const roads: Record<string, LngLat[]> = {
-  'Coastal interstate': [[-80.2, 25.76], [-80.15, 26.12], [-80.09, 26.7], [-80.32, 27.4], [-80.6, 28.05], [-80.95, 28.8], [-81.15, 29.3], [-81.45, 29.9], [-81.66, 30.33], [-81.72, 30.7]],
-  'Overseas highway': [[-80.47, 25.45], [-80.4, 25.2], [-80.65, 24.93], [-81.0, 24.73], [-81.4, 24.67], [-81.78, 24.56]],
-  'Swamp trail': [[-80.25, 25.765], [-80.85, 25.76], [-81.35, 25.9], [-81.78, 26.15]],
-  'Gulf interstate': [[-80.2, 26.12], [-80.85, 26.15], [-81.75, 26.15], [-81.85, 26.55], [-82.2, 27.0], [-82.45, 27.95], [-82.3, 28.7], [-82.2, 29.65], [-82.6, 30.25], [-82.95, 31.0]],
-  'Northern interstate': [[-81.66, 30.33], [-82.6, 30.25], [-83.8, 30.45], [-84.28, 30.44], [-85.2, 30.7], [-86.5, 30.65], [-87.25, 30.48]],
-};
 
 // --- Build game-space layer --------------------------------------------------
 function gameGeom<T extends GeoJSON.Geometry>(g: T): T {
@@ -84,11 +73,10 @@ for (const [name, b] of Object.entries(regions)) {
   const clip = turf.intersect(turf.featureCollection([florida as GeoJSON.Feature<GeoJSON.MultiPolygon>, b]));
   if (clip) add('region', name, densifyGeom(clip.geometry), { region: name });
 }
-add('water', 'Lake Ambrosia', densifyGeom(lakeO.geometry));
-add('water', 'Vice Bay', densifyGeom(bay.geometry, ));
-add('land', 'Vice Beach', densifyGeom(viceBeach.geometry), { island: true });
-add('land', 'Key island', densifyGeom(keyIsland.geometry), { island: true });
-for (const [name, line] of Object.entries(roads)) add('road', name, { type: 'LineString', coordinates: densify(line, 0.05) });
+// Land mask a little larger than the coast: the detailed water drawn on top
+// of it gives the exact shoreline at every zoom.
+const mask = turf.buffer(florida, 8, { units: 'kilometers' });
+if (mask) add('mask', 'Leonida mask', densifyGeom(mask.geometry as GeoJSON.Polygon | GeoJSON.MultiPolygon));
 
 write('data/leonida.geojson', { type: 'FeatureCollection', features });
 
