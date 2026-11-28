@@ -68,6 +68,18 @@ export function About() {
         condenses Florida around Vice City and enlarges the city, the way open-world maps do. Positions on the game side
         are approximate.
       </p>
+      <h3>Satellite view</h3>
+      <p>
+        <b>Satellite</b> swaps the drawn maps for aerial photos on both sides. There are no aerial photos of the game
+        world, so the Leonida side shows the same real photos of Florida, reshaped into the game layout, with Leonida's
+        streets on top.
+      </p>
+      <h3>Locate me</h3>
+      <p>
+        <b>Locate me</b> sends a photo of your game screen to an AI (Claude, by Anthropic) using your own API key. It
+        reads the minimap, on-screen names and scenery, and marks its best estimate on both maps. It is an estimate and
+        can be wrong.
+      </p>
       <h3>Credits</h3>
       <ul className="credits">
         <li>
@@ -79,6 +91,7 @@ export function About() {
           <a href="https://github.com/topojson/us-atlas" target="_blank" rel="noreferrer">us-atlas</a> (US Census Bureau,
           public domain).
         </li>
+        <li>Satellite imagery: USGS The National Map (public domain).</li>
         <li>Real-world photos: Wikipedia and Wikimedia Commons, under each image's own license.</li>
         <li>
           Research:{' '}

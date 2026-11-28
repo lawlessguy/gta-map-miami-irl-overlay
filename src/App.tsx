@@ -7,6 +7,7 @@ import { Toolbar } from './components/Toolbar';
 import { DetailCard } from './components/DetailCard';
 import { About } from './components/About';
 import { Legend } from './components/Legend';
+import { LocatePanel } from './components/LocatePanel';
 
 export default function App() {
   const theme = useStore((s) => s.theme);
@@ -66,6 +67,7 @@ export default function App() {
       <Toolbar />
       <Legend />
       <DetailCard />
+      <LocatePanel />
       <About />
     </div>
   );

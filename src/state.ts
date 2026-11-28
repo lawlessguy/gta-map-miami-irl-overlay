@@ -4,6 +4,19 @@ import type { Fit } from './lib/layers';
 
 export type Mode = 'overlay' | 'swipe' | 'split';
 export type Theme = 'dark' | 'light';
+export type Imagery = 'map' | 'satellite';
+
+/** A position estimated from a gameplay photo. */
+export interface Located {
+  real: [number, number];
+  radiusM: number;
+  place: string;
+  region: string;
+  confidence: 'high' | 'medium' | 'low';
+  pairId: string | null;
+  clues: string[];
+  explanation: string;
+}
 export type LayerKey = 'base' | 'leonida' | 'regions' | 'roads' | 'gamePins' | 'realPins' | 'lines' | 'labels';
 
 export const LAYER_LABELS: Record<LayerKey, string> = {
@@ -35,6 +48,9 @@ interface State {
   selectedId: string | null;
   hoverId: string | null;
   theme: Theme;
+  imagery: Imagery;
+  located: Located | null;
+  locateOpen: boolean;
   tour: number | null;
   panel: 'list' | 'none';
   about: boolean;
@@ -86,6 +102,7 @@ function parseHash(): Partial<State> {
   if (conf) out.confidence = conf;
   const reg = list('region', REGIONS);
   if (reg) out.regions = reg;
+  if (q.get('img') === 'sat') out.imagery = 'satellite';
   const theme = q.get('theme');
   if (theme === 'light' || theme === 'dark') out.theme = theme;
   const at = q.get('at')?.split(',').map(Number);
@@ -103,6 +120,7 @@ export function stateToHash(s: State): string {
   if (s.confidence.length !== ALL_CONF.length) q.set('conf', s.confidence.join(','));
   if (s.regions.length !== REGIONS.length) q.set('region', s.regions.join(','));
   if (s.theme !== 'dark') q.set('theme', s.theme);
+  if (s.imagery === 'satellite') q.set('img', 'sat');
   if (s.camera)
     q.set('at', `${s.camera.center[1].toFixed(4)},${s.camera.center[0].toFixed(4)},${s.camera.zoom.toFixed(2)}`);
   return q.toString();
@@ -131,6 +149,9 @@ export const useStore = create<State>((set, get) => ({
   selectedId: null,
   hoverId: null,
   theme: initialTheme(),
+  imagery: 'map',
+  located: null,
+  locateOpen: false,
   tour: null,
   panel: 'list',
   about: false,

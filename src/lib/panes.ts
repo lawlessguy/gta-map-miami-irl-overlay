@@ -2,7 +2,7 @@ import type { Map as MLMap, MapLibreEvent } from 'maplibre-gl';
 import maplibregl from 'maplibre-gl';
 import { LEONIDA, type Pair } from '../data';
 import { useStore } from '../state';
-import { gameToPseudo, mapCoords } from './geo';
+import { gameToPseudo, mapCoords, realToGame } from './geo';
 import { gamePinPosition } from './layers';
 import { gameViewToReal, realViewToGame, type View } from './views';
 
@@ -100,7 +100,7 @@ const narrow = () => window.matchMedia('(max-width: 760px)').matches;
 function padding() {
   if (narrow()) return { top: 70, bottom: Math.round(window.innerHeight * 0.45), left: 30, right: 30 };
   const s = useStore.getState();
-  return { top: 80, bottom: 60, left: s.panel === 'list' ? 380 : 40, right: s.selectedId ? 420 : 40 };
+  return { top: 80, bottom: 60, left: s.panel === 'list' ? 380 : 40, right: s.selectedId || s.located ? 420 : 40 };
 }
 
 /** Padding per pane, so targets stay clear of the sidebar and detail card. */
@@ -110,14 +110,20 @@ function paneOffsets(role: PaneRole) {
   if (narrow()) return { top: 60, bottom: 30, left: 20, right: 20 };
   // Split panes sit beside the sidebar; only the real pane is under the card.
   if (role === 'game-space') return { top: 70, bottom: 50, left: 30, right: 30 };
-  return { top: 70, bottom: 50, left: 30, right: s.selectedId ? 420 : 30 };
+  return { top: 70, bottom: 50, left: 30, right: s.selectedId || s.located ? 420 : 30 };
 }
 
-export function flyToPair(p: Pair) {
+/** Fly every map to a position estimated from a photo. */
+export function flyToLocated(real: [number, number], radiusM: number) {
+  const zoom = radiusM <= 300 ? 16 : radiusM <= 1000 ? 14.5 : radiusM <= 5000 ? 12.5 : radiusM <= 20000 ? 10.5 : 8.5;
+  flyToPair({ id: '__located', real, game: realToGame(real) } as Pair, zoom);
+}
+
+export function flyToPair(p: Pair, zoomOverride?: number) {
   const s = useStore.getState();
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const duration = reduce ? 0 : 1600;
-  const zoom = targetZoom(p);
+  const zoom = zoomOverride ?? targetZoom(p);
   const realView: View = { center: p.real, zoom };
 
   for (const [role, map] of panes) {

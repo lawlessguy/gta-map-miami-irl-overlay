@@ -92,6 +92,24 @@ export function Toolbar() {
         </label>
       )}
 
+      <div className="seg small" role="group" aria-label="Map imagery">
+        <button className={s.imagery === 'map' ? 'on' : ''} aria-pressed={s.imagery === 'map'} onClick={() => s.set({ imagery: 'map' })}>
+          Map
+        </button>
+        <button
+          className={s.imagery === 'satellite' ? 'on' : ''}
+          aria-pressed={s.imagery === 'satellite'}
+          title="Satellite photos on both the real map and the Leonida side"
+          onClick={() => s.set({ imagery: 'satellite' })}
+        >
+          Satellite
+        </button>
+      </div>
+
+      <button className="icon-btn locate-btn" onClick={() => s.set({ locateOpen: true })} title="Find where you are from a photo of your game screen">
+        📷<span className="hide-sm"> Locate me</span>
+      </button>
+
       <div className="pop-wrap" ref={popRef}>
         <button className="icon-btn" aria-expanded={layersOpen} onClick={() => setLayersOpen((v) => !v)}>
           ☰<span className="hide-sm"> Layers</span>

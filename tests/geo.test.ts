@@ -78,3 +78,14 @@ describe('alignment', () => {
     expect(CONTROL_POINTS.length).toBeGreaterThan(300);
   });
 });
+
+describe('gameToReal', () => {
+  it('inverts realToGame', async () => {
+    const { gameToReal, realToGame } = await import('../src/lib/geo');
+    for (const p of [[-80.19, 25.77], [-81.8, 24.55], [-85.66, 30.16], [-81.38, 28.54]] as [number, number][]) {
+      const back = gameToReal(realToGame(p));
+      expect(back[0]).toBeCloseTo(p[0], 5);
+      expect(back[1]).toBeCloseTo(p[1], 5);
+    }
+  });
+});

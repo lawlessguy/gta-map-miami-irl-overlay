@@ -92,7 +92,7 @@ const check = (ok, msg) => {
 
   // About.
   await page.click('button[aria-label="About this map"]');
-  check(await page.locator('dialog.about').evaluate((d) => d.open), 'About dialog opens');
+  check(await page.locator('dialog.about:not(.locate)').evaluate((d) => d.open), 'About dialog opens');
   await page.keyboard.press('Escape');
 
   // Theme.
@@ -109,6 +109,52 @@ const check = (ok, msg) => {
   await deep.waitForSelector('.card');
   check((await deep.locator('.card h3.real').innerText()) === 'loanDepot park', 'deep link opens the right pair in split view');
   check((await deep.locator('.maplibregl-canvas').count()) === 2, 'deep link restores split view');
+
+  // Satellite view on both sides.
+  const sat = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  sat.on('pageerror', (e) => errors.push(e.message));
+  await sat.addInitScript(() => localStorage.setItem('seen-about', '1'));
+  const satTile = sat.waitForResponse((r) => r.url().includes('USGSImageryOnly') && r.ok(), { timeout: 30000 }).catch(() => null);
+  await sat.goto(BASE + '#mode=split', { waitUntil: 'networkidle' });
+  await sat.click('button:has-text("Satellite")');
+  check(!!(await satTile), 'satellite imagery loads');
+  await sat.waitForFunction(() => location.hash.includes('img=sat'), null, { timeout: 5000 }).catch(() => {});
+  check(sat.url().includes('img=sat'), 'satellite choice is kept in the link');
+
+  // Photo locator, with the AI service mocked.
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+  let sentImage = false;
+  await sat.route('https://api.anthropic.com/**', async (route) => {
+    const req = route.request();
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    const body = req.postDataJSON();
+    sentImage = body.messages[0].content.some((c) => c.type === 'image' && c.source.data.length > 100);
+    const answer = {
+      is_gta_gameplay: true, matched_pair_id: 'ocean-drive', region: 'Vice City', place: 'Ocean Drive near 10th Street',
+      latitude: 25.7795, longitude: -80.1305, radius_meters: 300, confidence: 'medium',
+      clues: ['Minimap shows a beach road beside the sea'], explanation: 'The minimap shows the beachfront strip.',
+    };
+    await route.fulfill({
+      status: 200, headers: { ...cors, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        id: 'msg_test', type: 'message', role: 'assistant', model: body.model, stop_reason: 'end_turn', stop_sequence: null,
+        content: [{ type: 'text', text: JSON.stringify(answer) }], usage: { input_tokens: 1, output_tokens: 1 },
+      }),
+    });
+  });
+  await sat.click('button:has-text("Locate me")');
+  check(await sat.locator('dialog.locate').evaluate((d) => d.open), 'Locate me dialog opens');
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP8z4AdMOEQHxgJAOBWAQ8Q1nQ0AAAAAElFTkSuQmCC', 'base64');
+  await sat.setInputFiles('[data-testid="photo-file"]', { name: 'shot.png', mimeType: 'image/png', buffer: png });
+  await sat.waitForSelector('.photo-preview');
+  await sat.fill('.key-field input', 'sk-ant-test');
+  await sat.click('button:has-text("Find my location")');
+  await sat.waitForSelector('.card.located', { timeout: 20000 });
+  check(sentImage, 'the photo is sent to the AI service');
+  check((await sat.locator('.located-place').innerText()) === 'Ocean Drive near 10th Street', 'the estimate is shown');
+  check((await sat.locator('.you-marker').count()) === 2, 'the estimate is marked on both maps');
+  await sat.click('.card.located .card-close');
+  check((await sat.locator('.you-marker').count()) === 0, 'clearing the estimate removes the markers');
 
   // Phone layout.
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });

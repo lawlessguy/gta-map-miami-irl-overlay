@@ -47,3 +47,11 @@ The outline is original. It is **not** Rockstar's map art, a screenshot, or a fa
 ## Disclaimer
 
 This is an unofficial fan project. It is not affiliated with, endorsed by, or connected to Rockstar Games or Take-Two Interactive. Grand Theft Auto and related names are trademarks of their respective owners. The location matches come from published press and community comparisons, which are cited in the app; Rockstar has not confirmed any of them.
+
+## Satellite view
+
+The Map / Satellite switch shows aerial photos on both sides. Imagery is from USGS The National Map (public domain). There are no aerial photos of the game world, so the Leonida side shows the same real photos reshaped into the game layout in the browser (`src/lib/satellite.ts`).
+
+## Locate me (photo locator)
+
+Locate me takes a photo of a GTA VI gameplay screen and asks Claude (Anthropic API) to estimate where the player is, then marks it on both maps. The call goes straight from the browser with the visitor's own API key, which is kept only in that browser's local storage. The result is an estimate, not an exact position. See `src/lib/locate.ts`.

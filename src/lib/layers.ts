@@ -142,3 +142,17 @@ export function leonidaDetail(space: 'game' | Fit): Promise<GeoJSON.FeatureColle
   return p;
 }
 
+
+/** Everything outside Leonida, in game space: hides imagery beyond its shores. */
+export function seaMaskGameSpace(): GeoJSON.FeatureCollection {
+  return memo('sea-mask', () => {
+    const mask = leonidaInGameSpace().features.find((f) => f.properties?.kind === 'mask');
+    const g = mask?.geometry as GeoJSON.Polygon | GeoJSON.MultiPolygon | undefined;
+    const holes = !g ? [] : g.type === 'Polygon' ? [g.coordinates[0]] : g.coordinates.map((p) => p[0]);
+    const world = [[-170, -80], [170, -80], [170, 80], [-170, 80], [-170, -80]];
+    return {
+      type: 'FeatureCollection',
+      features: [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [world, ...holes] } }],
+    };
+  });
+}

@@ -212,3 +212,14 @@ export function distanceKm(a: LngLat, b: LngLat): number {
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * RAD) * Math.cos(b[1] * RAD) * Math.sin(dLng / 2) ** 2;
   return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
+
+/** Inverse of realToGame: where a game-layout point sits in the real world. */
+export function gameToReal([x, y]: XY): LngLat {
+  const gx = x - OX;
+  const gy = OY - y;
+  const rg = Math.hypot(gx, gy);
+  if (rg < 1e-9) return VICE_CENTER;
+  const r = Math.pow(rg / K, 1 / P);
+  const s = r / rg;
+  return [VICE_CENTER[0] + (gx * s) / KM_LNG, VICE_CENTER[1] + (gy * s) / KM_LAT];
+}
