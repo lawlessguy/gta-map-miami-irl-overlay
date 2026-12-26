@@ -156,6 +156,22 @@ const check = (ok, msg) => {
   await sat.click('.card.located .card-close');
   check((await sat.locator('.you-marker').count()) === 0, 'clearing the estimate removes the markers');
 
+  // Real-world locator: a GPS position and a photo, no AI involved.
+  await sat.click('button:has-text("Locate me")');
+  await sat.click('button:has-text("From real life")');
+  await sat.fill('[data-testid="coords"]', '40.7128, -74.0060');
+  await sat.click('button:has-text("Put me in Leonida")');
+  check((await sat.locator('dialog.locate .error').innerText()).includes('only covers Florida'), 'positions outside Florida are refused');
+  await sat.fill('[data-testid="coords"]', '25.6937, -80.1627');
+  await sat.setInputFiles('[data-testid="real-photo-file"]', { name: 'here.png', mimeType: 'image/png', buffer: png });
+  await sat.waitForSelector('.photo-preview');
+  await sat.click('button:has-text("Put me in Leonida")');
+  await sat.waitForSelector('.card.located', { timeout: 20000 });
+  check((await sat.locator('.card.located .addr').innerText()).startsWith('Vice City'), 'a real position is placed in its Leonida region');
+  check((await sat.locator('.you-marker').count()) === 2, 'the real position is marked on both maps');
+  check((await sat.locator('.game-shot').evaluate((i) => i.naturalWidth)) === 1280, 'a mock in-game picture is made from the photo');
+  await sat.click('.card.located .card-close');
+
   // Phone layout.
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   phone.on('pageerror', (e) => errors.push(e.message));

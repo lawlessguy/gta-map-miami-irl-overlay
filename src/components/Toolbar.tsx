@@ -106,7 +106,7 @@ export function Toolbar() {
         </button>
       </div>
 
-      <button className="icon-btn locate-btn" onClick={() => s.set({ locateOpen: true })} title="Find where you are from a photo of your game screen">
+      <button className="icon-btn locate-btn" onClick={() => s.set({ locateOpen: true })} title="Find where you are in the game from a photo of your screen, or from your real-world location">
         📷<span className="hide-sm"> Locate me</span>
       </button>
 

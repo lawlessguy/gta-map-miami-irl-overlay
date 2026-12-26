@@ -7,6 +7,7 @@
  * Run with: npm run detail   ->  public/leonida-detail.json
  */
 import { writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { VectorTile } from '@mapbox/vector-tile';
 import Protobuf from 'pbf';
 import * as turf from '@turf/turf';
@@ -14,7 +15,7 @@ import { readFileSync } from 'node:fs';
 import { realToGame } from '../src/lib/geo.ts';
 
 const TILEJSON = 'https://tiles.openfreemap.org/planet';
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url));
 // Leonida's land mask (game space): statewide features outside it are dropped.
 const MASK = (JSON.parse(readFileSync(root + 'data/leonida.geojson', 'utf8')) as GeoJSON.FeatureCollection).features.find(
   (f) => f.properties?.kind === 'mask',

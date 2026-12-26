@@ -204,7 +204,9 @@ function placeMarker(map: MLMap, role: PaneRole, ref: { current: maplibregl.Mark
     role === 'game-space' ? gameToPseudo(game) : role === 'game-warped' ? TRANSFORMS[s.fit](game) : s.located.real;
   const el = document.createElement('div');
   el.className = 'you-marker conf-' + s.located.confidence;
-  el.innerHTML = '<span class="you-pulse"></span><span class="you-dot"></span><span class="you-label">You (estimate)</span>';
+  el.innerHTML = '<span class="you-pulse"></span><span class="you-dot"></span><span class="you-label">' +
+    (s.located.source === 'gps' ? 'You' : 'You (estimate)') +
+    '</span>';
   ref.current = new maplibregl.Marker({ element: el }).setLngLat(at).addTo(map);
 }
 

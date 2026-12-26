@@ -6,8 +6,14 @@ export type Mode = 'overlay' | 'swipe' | 'split';
 export type Theme = 'dark' | 'light';
 export type Imagery = 'map' | 'satellite';
 
-/** A position estimated from a gameplay photo. */
+/** A position on both maps: estimated from a gameplay photo, or worked out from a real GPS position. */
 export interface Located {
+  /** 'photo' (the default) is an AI estimate; 'gps' is a real position placed in the game layout. */
+  source?: 'photo' | 'gps';
+  /** The closest known in-game place, for 'gps' positions. */
+  nearest?: { id: string; km: number };
+  /** A mock "in-game" picture made from the visitor's own photo (a data URL). */
+  shot?: string;
   real: [number, number];
   radiusM: number;
   place: string;

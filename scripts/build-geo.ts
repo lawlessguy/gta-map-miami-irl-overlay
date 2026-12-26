@@ -8,11 +8,12 @@
  *          and fills each pair's `game` position if missing.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import * as turf from '@turf/turf';
 import { feature } from 'topojson-client';
 import { realToGame, type LngLat } from '../src/lib/geo.ts';
 
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url));
 const read = (p: string) => JSON.parse(readFileSync(root + p, 'utf8'));
 const write = (p: string, d: unknown) => writeFileSync(root + p, JSON.stringify(d, null, 1) + '\n');
 

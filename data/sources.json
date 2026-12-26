@@ -2,5 +2,9 @@
   "axios": { "title": "Axios Miami: Every Miami landmark in Grand Theft Auto VI", "url": "https://www.axios.com/local/miami/2023/12/05/gta-6-trailer-vice-city-landmarks" },
   "newtimes": { "title": "Miami New Times: 20 Miami landmarks in GTA 6 and where to find them", "url": "https://www.miaminewtimes.com/arts/interactive-map-20-miami-landmarks-in-gta-6-and-where-to-find-them-22206001" },
   "gtaboom": { "title": "GTABoom: Real Miami locations in GTA 6's Vice City", "url": "https://www.gtaboom.com/real-miami-locations-in-gta-6-vice-city-d370" },
-  "gtaboom-regions": { "title": "GTABoom: The real-world regions behind GTA 6 Trailer 2", "url": "https://www.gtaboom.com/real-world-regions-behind-gta-6-trailer-2-4844" }
+  "gtaboom-regions": { "title": "GTABoom: The real-world regions behind GTA 6 Trailer 2", "url": "https://www.gtaboom.com/real-world-regions-behind-gta-6-trailer-2-4844" },
+  "techwiser": { "title": "TechWiser: GTA 6 real-life locations", "url": "https://techwiser.com/gta-6-real-life-locations/" },
+  "gamesgg": { "title": "GAMES.GG: GTA 6 Leonida, the real-life Florida places behind the map", "url": "https://games.gg/grand-theft-auto-vi/guides/grand-theft-auto-6-real-life-locations/" },
+  "allthings": { "title": "AllThings.how: What the GTA 6 map is based on", "url": "https://allthings.how/what-the-gta-6-map-is-based-on-vice-city-and-the-state-of-leonida/" },
+  "travelpirates": { "title": "TravelPirates: GTA 6 real-life locations in Florida", "url": "https://www.travelpirates.com/captains-log/us-gta-6-real-life-locations-florida" }
 }

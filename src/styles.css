@@ -247,6 +247,11 @@ a { color: var(--cyan); }
 @keyframes you-pulse { from { transform: scale(0.3); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .you-pulse { animation: none; opacity: 0.5; } }
 
+.locate-tabs { display: flex; margin: 4px 0 12px; }
+.coord-row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin: 12px 0; }
+.coord-row .key-field { flex: 1; min-width: 200px; }
+.game-shot { display: block; width: 100%; border-radius: 10px; border: 1px solid var(--line); margin: 10px 0 4px; }
+
 /* ---------- maplibre tweaks ---------- */
 .maplibregl-ctrl-group { background: var(--panel) !important; border: 1px solid var(--line); border-radius: 12px !important; }
 .maplibregl-ctrl-group button + button { border-top: 1px solid var(--line) !important; }
